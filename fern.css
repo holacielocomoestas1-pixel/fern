@@ -770,6 +770,22 @@ html[lang="en"] #fern-academia-entry::before { content: "NEW"; }
   .today { padding-top: 10px; }
 }
 
+/* --- Pantallas pequeñas (el teléfono de Fern): todo más compacto.
+   Va DESPUÉS del bloque v4.5 para que sus reglas ganen (misma especificidad). --- */
+@media (max-width: 400px) {
+  :root { --bottom-nav-height: 50px; }
+  h1 { font-size: clamp(27px, 8vw, 33px); }
+  .hero h1 { font-size: clamp(26px, 7.5vw, 30px); }
+  .hero-text { padding: 2px 0 10px; }
+  .hero-art img { height: min(80vw, 22svh, 230px); }
+  .screen-heading { min-height: 76px; }
+  .screen-heading h1 { font-size: clamp(26px, 7.5vw, 30px); }
+  .tabs .in { padding: 4px; }
+  .tabs button { font-size: 10.5px; gap: 2px; padding: 2px; min-height: calc(var(--bottom-nav-height) - 10px); }
+  .tabs button > span:not(.nav-icon) { white-space: nowrap; }
+  .nav-icon { width: 16px; height: 16px; }
+}
+
 /* v4.5: pantalla de inicio de sesión al entrar — glass simple, mascota y
    botón de Google. z-index 90: por encima de todo menos del splash (100),
    que sigue mostrándose primero. */
