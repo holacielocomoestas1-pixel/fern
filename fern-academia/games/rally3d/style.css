@@ -479,6 +479,14 @@
   .rr3-actions button { font-size: clamp(.69rem,2.9vw,.82rem); }
   .rr3-power button { min-height: 40px; padding-inline: 8px; font-size: .8rem; }
   .rr3-power button svg { width: 16px; height: 16px; }
+  /* Retrato: el dock de poderes quedaba a 78px del fondo y el joystick mide
+     hasta 108px, así que los chips se encimaban sobre el joystick (y la
+     descripción del poder tapaba el velocímetro). Se sube el dock por encima
+     del joystick, se deja envolver para que el aviso del giroscopio baje a
+     su propia fila, y el velocímetro vuelve al centro por encima de todo. */
+  .rr3-power { bottom: calc(var(--rr-safe-bottom) + 122px); flex-wrap: wrap; justify-content: flex-end; }
+  .rr3-power:not([hidden]) ~ .rr3-coach { bottom: calc(var(--rr-safe-bottom) + 195px); }
+  .rr3-power:not([hidden]) ~ .rr3-speed { left: 50%; transform: translateX(-50%); bottom: calc(var(--rr-safe-bottom) + 265px); }
   .rr3-stamp .rr3-chip { min-width: 44px; }
 }
 @media (max-width: 389px) {
