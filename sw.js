@@ -1,6 +1,6 @@
 'use strict';
 /* Fern service worker — app shell offline. Generado por gen-sw.js; no editar a mano. */
-const CACHE = 'fern-v8.5.2';
+const CACHE = 'fern-v8.6.0';
 const SHELL = [
   './',
   'index.html',
@@ -195,6 +195,15 @@ const SHELL = [
   'fern.css',
   'firebase-sync.mjs',
   'manifest.webmanifest',
+  'podcast.css',
+  'podcast.js',
+  'podcast/english.webp',
+  'podcast/episodes.json',
+  'podcast/general.webp',
+  'podcast/it.webp',
+  'podcast/law.webp',
+  'podcast/saraban.webp',
+  'podcast/thai.webp',
   'preview/catalog.js',
   'preview/preview.css',
   'preview/preview.js',
@@ -227,6 +236,9 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // Audio de Podcast: no interceptar. El <audio> nativo conserva Range,
+  // seek y reproducción en segundo plano sin respuestas parciales en caché.
+  if (url.pathname.includes('/podcast/') && url.pathname.toLowerCase().endsWith('.mp3')) return;
   if (event.request.mode === 'navigate') {
     // La navegación cache-first debe servir la página correcta: la Academy
     // tiene su propio index.html y sin esto siempre cargaría el de la app.

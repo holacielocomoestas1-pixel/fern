@@ -33,11 +33,13 @@
   <link rel="apple-touch-startup-image" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="assets/splash/splash-2048x2732.png">
   <link rel="stylesheet" href="web/mascot.css">
   <link rel="stylesheet" href="fern.css">
+  <link rel="stylesheet" href="podcast.css">
   <link rel="stylesheet" href="tour.css">
   <link rel="stylesheet" href="teach.css">
   <script src="data.js" defer></script>
   <script src="app.js" defer></script>
   <script src="fern-ui.js" defer></script>
+  <script src="podcast.js" defer></script>
   <script type="module" src="firebase-sync.mjs"></script>
   <script src="fern-academia/launcher.js" defer></script>
 </head>
@@ -99,6 +101,7 @@
       <button type="button" data-go="learn"><span class="nav-icon learn-icon" aria-hidden="true"></span><span data-i18n="tabLearn">บทเรียน</span></button>
       <button type="button" data-go="quiz"><span class="nav-icon quiz-icon" aria-hidden="true"></span><span data-i18n="tabQuiz">ฝึกข้อสอบ</span></button>
       <button type="button" data-go="cards"><span class="nav-icon cards-icon" aria-hidden="true"></span><span data-i18n="tabCards">การ์ดจำ</span></button>
+      <button type="button" data-go="podcast"><svg class="podcast-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg><span data-podcast-i18n="nav">พอดแคสต์</span><span class="podcast-badge" data-podcast-badge hidden>ใหม่</span></button>
       <span class="sidebar-div" aria-hidden="true"></span>
       <a id="sidebar-academy" href="fern-academia/index.html?lang=th#home"><span class="sidebar-emoji" aria-hidden="true">📚</span><span>ห้องเตรียมสอบ</span></a>
       <button type="button" id="sidebar-progress"><span class="sidebar-emoji" aria-hidden="true">📊</span><span data-i18n="progressTitle">เราไปถึงไหนแล้ว</span></button>
@@ -130,6 +133,19 @@
           <button type="button" class="btn primary" id="resume-lesson" data-i18n="continuePath">เริ่มเรียน</button>
         </div>
       </section>
+
+      <button type="button" class="podcast-home-card" id="podcast-home-card" onclick="go('podcast')">
+        <span class="podcast-home-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg>
+        </span>
+        <span class="podcast-home-copy">
+          <span class="podcast-home-title"><span data-podcast-i18n="homeTitle">พอดแคสต์ Fern</span><span class="podcast-badge" data-podcast-badge hidden>ใหม่</span></span>
+          <span class="podcast-home-sub" id="podcast-home-sub" data-podcast-i18n="homeSub">ฟังบทเรียนเป็นเสียง ฟังต่อได้ทุกหน้าในแอป</span>
+        </span>
+        <span class="podcast-home-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+        </span>
+      </button>
 
       <div class="home-actions">
         <button class="home-row" type="button" onclick="startDaily()"><span data-i18n="dailyBtn">ชาเลนจ์วันนี้</span></button>
@@ -186,6 +202,18 @@
       <div id="fc-box"></div>
     </section>
 
+    <section class="view inner-view" id="v-podcast" aria-labelledby="podcast-title">
+      <div class="screen-heading">
+        <div>
+          <h1 id="podcast-title" tabindex="-1" data-podcast-i18n="title">พอดแคสต์</h1>
+          <p class="mut" data-podcast-i18n="subtitle">ฟังทุกวิชาแบบเข้าใจง่าย ฟังต่อได้แม้สลับไปหน้าอื่น</p>
+        </div>
+        <span id="podcast-mascot" class="screen-mascot"></span>
+      </div>
+      <div id="podcast-list" aria-busy="true"></div>
+      <p class="sr" id="podcast-status" role="status" aria-live="polite"></p>
+    </section>
+
     <section class="view inner-view" id="v-mock" aria-labelledby="mock-title">
       <div id="mock-intro">
         <button class="text-action back-link" type="button" onclick="go('home')" data-i18n="backHome">กลับสู่เส้นทาง</button>
@@ -219,12 +247,91 @@
     </section>
   </main>
 
+  <!-- Podcast: un único audio nativo persistente fuera de las vistas, para
+       que no se corte al navegar. Mini flotante + hoja completa. -->
+  <audio id="podcast-audio" preload="metadata"></audio>
+
+  <div id="podcast-mini" class="podcast-mini" role="region" aria-label="Podcast" hidden>
+    <span class="podcast-mini-progress" aria-hidden="true"><i id="podcast-mini-bar"></i></span>
+    <button type="button" class="podcast-mini-main" id="podcast-mini-open">
+      <span class="podcast-mini-cover" id="podcast-mini-cover" aria-hidden="true"></span>
+      <span class="podcast-mini-copy">
+        <span class="podcast-mini-title" id="podcast-mini-title"></span>
+        <span class="podcast-mini-sub" id="podcast-mini-sub"></span>
+      </span>
+    </button>
+    <button type="button" class="podcast-mini-btn podcast-toggle" id="podcast-mini-toggle">
+      <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+    </button>
+    <button type="button" class="podcast-mini-btn podcast-mini-close" id="podcast-mini-close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+
+  <dialog id="podcast-sheet" class="podcast-sheet" aria-labelledby="podcast-sheet-title">
+    <div class="podcast-sheet-inner" tabindex="-1">
+      <span class="podcast-sheet-handle" aria-hidden="true"></span>
+      <div class="podcast-sheet-top">
+        <button type="button" class="podcast-sheet-iconbtn" id="podcast-sheet-min">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>
+        </button>
+        <span class="podcast-sheet-kicker" data-podcast-i18n="sheetKicker">พอดแคสต์ Fern</span>
+        <button type="button" class="podcast-sheet-iconbtn" id="podcast-sheet-close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="podcast-sheet-cover" id="podcast-sheet-cover" aria-hidden="true"></div>
+      <h2 id="podcast-sheet-title"></h2>
+      <p class="podcast-sheet-sub" id="podcast-sheet-sub"></p>
+      <p class="podcast-sheet-desc" id="podcast-sheet-desc"></p>
+      <div class="podcast-seek">
+        <input type="range" id="podcast-seek" min="0" max="0" step="1" value="0">
+        <div class="podcast-times">
+          <span id="podcast-time-now">0:00</span>
+          <span id="podcast-time-left">-0:00</span>
+        </div>
+      </div>
+      <div class="podcast-controls">
+        <button type="button" class="podcast-ctl" id="podcast-prev">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2.5v14H6zM20 5.5v13L9.5 12z"/></svg>
+        </button>
+        <button type="button" class="podcast-ctl podcast-skip" id="podcast-back15">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 9a8 8 0 1 1-.6 5"/><path d="M4 4v5h5"/></svg>
+          <span>15</span>
+        </button>
+        <button type="button" class="podcast-ctl podcast-ctl-main podcast-toggle" id="podcast-sheet-toggle">
+          <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+        <button type="button" class="podcast-ctl podcast-skip" id="podcast-fwd15">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 9a8 8 0 1 0 .6 5"/><path d="M20 4v5h-5"/></svg>
+          <span>15</span>
+        </button>
+        <button type="button" class="podcast-ctl" id="podcast-next">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM4 5.5v13L14.5 12z"/></svg>
+        </button>
+      </div>
+      <div class="podcast-speed">
+        <span data-podcast-i18n="speed">ความเร็ว</span>
+        <div class="podcast-speed-btns" role="group" id="podcast-speed-btns">
+          <button type="button" data-rate="0.75">0.75×</button>
+          <button type="button" data-rate="1">1×</button>
+          <button type="button" data-rate="1.25">1.25×</button>
+          <button type="button" data-rate="1.5">1.5×</button>
+          <button type="button" data-rate="2">2×</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <nav class="tabs" aria-label="Navigation / เมนูหลัก">
     <div class="in">
       <button type="button" class="on" data-go="home" aria-current="page"><span class="nav-icon route-icon" aria-hidden="true"></span><span data-i18n="tabHome">เส้นทาง</span></button>
       <button type="button" data-go="learn"><span class="nav-icon learn-icon" aria-hidden="true"></span><span data-i18n="tabLearn">บทเรียน</span></button>
       <button type="button" data-go="quiz"><span class="nav-icon quiz-icon" aria-hidden="true"></span><span data-i18n="tabQuiz">ฝึกข้อสอบ</span></button>
       <button type="button" data-go="cards"><span class="nav-icon cards-icon" aria-hidden="true"></span><span data-i18n="tabCards">การ์ดจำ</span></button>
+      <button type="button" data-go="podcast"><svg class="podcast-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="2"/><rect x="17" y="14" width="4" height="7" rx="2"/></svg><span data-podcast-i18n="nav">พอดแคสต์</span><span class="podcast-badge podcast-badge-tab" data-podcast-badge hidden>ใหม่</span></button>
       <button type="button" data-go="more"><span class="nav-icon profile-icon" aria-hidden="true"></span><span data-i18n="tabMore">แผน</span></button>
     </div>
   </nav>
