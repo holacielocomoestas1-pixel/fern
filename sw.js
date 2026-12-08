@@ -1,6 +1,6 @@
 'use strict';
 /* Fern service worker — app shell offline. Generado por gen-sw.js; no editar a mano. */
-const CACHE = 'fern-v8.6.0';
+const CACHE = 'fern-v8.7.0';
 const SHELL = [
   './',
   'index.html',
@@ -191,6 +191,7 @@ const SHELL = [
   'fern-academia/teach.css',
   'fern-academia/teach.js',
   'fern-academia/views.mjs',
+  'fern-push.js',
   'fern-ui.js',
   'fern.css',
   'firebase-sync.mjs',
@@ -260,4 +261,34 @@ self.addEventListener('fetch', event => {
       }).catch(() => caches.match('index.html'));
     })
   );
+});
+
+// Notificaciones push (v8.7.0, Web Push + VAPID): la suscripción la crea
+// fern-push.js y el envío llega con { title, body, url }. Al tocar la
+// notificación se abre (o se enfoca) la app.
+self.addEventListener('push', event => {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = {}; }
+  var title = data.title || 'Fern';
+  var body = data.body || 'วันนี้ทบทวนบทเรียนแล้วหรือยัง?';
+  var url = data.url || './';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: body,
+    icon: 'assets/icons/app-icon-192.png',
+    badge: 'assets/icons/favicon-64.png',
+    tag: 'fern-review',
+    data: { url: url },
+    lang: 'th'
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if ('focus' in list[i]) return list[i].focus();
+    }
+    if (clients.openWindow) return clients.openWindow(url);
+  }));
 });

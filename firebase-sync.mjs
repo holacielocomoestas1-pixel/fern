@@ -422,6 +422,23 @@ export async function signOutUser() {
   await sdk.fns.signOut(sdk.auth);
 }
 
+// --- Notificaciones push (v8.7.0) ---
+// Guarda (o borra con null) la suscripción Web Push del dispositivo actual
+// en el documento del usuario (users/{uid}, campo `push`). La usa
+// fern-push.js; el envío se hace desde fuera con send-push.mjs.
+export async function savePushSubscription(sub) {
+  const ok = await ensureInit();
+  if (!ok || !currentUser) return false;
+  try {
+    await sdk.fns.setDoc(docRef(), sub
+      ? { push: { endpoint: sub.endpoint || "", p256dh: sub.p256dh || "", auth: sub.auth || "", ua: sub.ua || "", updatedAt: Date.now() }, pushUpdatedAt: Date.now() }
+      : { push: null, pushUpdatedAt: Date.now() }, { merge: true });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Completar un enlace de correo abierto en ESTE dispositivo (el correo se
 // guardó al enviar el enlace). Se ejecuta solo al arrancar, sin molestar.
 async function maybeCompleteEmailLink() {
@@ -454,6 +471,7 @@ window.FernSync = {
   sendEmailLink,
   completeEmailLink,
   signOutUser,
+  savePushSubscription,
   noteLocalChange,
   scheduleUpload,
   emailLinkNeedsEmail,
